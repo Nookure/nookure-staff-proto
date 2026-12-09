@@ -36,6 +36,7 @@ enum ActionType {
   STAFF_ALTS_LOOKUP = 31;
   STAFF_ALT_APPROVE = 32;
   STAFF_ALT_UNAPPROVE = 33;
+  STAFF_NOTE_EDIT = 34;
 }
 
 enum ActionCategory {

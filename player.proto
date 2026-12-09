@@ -1,0 +1,208 @@
+syntax = "proto3";
+package com.nookure.staff.api.proto;
+
+import "action.proto";
+import "punishment.proto";
+import "statistics.proto";
+
+enum PlayerSortBy {
+  LAST_LOGIN_DESC = 0;
+  LAST_LOGIN_ASC = 1;
+  FIRST_LOGIN_DESC = 2;
+  FIRST_LOGIN_ASC = 3;
+  USERNAME_ASC = 4;
+  USERNAME_DESC = 5;
+}
+
+enum AltAccountStatus {
+  ALT_STATUS_UNKNOWN = 0;
+  ALT_APPROVED = 1;
+  ALT_PENDING = 2;
+  ALT_BANNED = 3;
+}
+
+enum PlayerNoteNotificationType {
+  NOTE_NOTIFICATION_UNKNOWN = 0;
+  NOTE_CREATED = 1;
+  NOTE_UPDATED = 2;
+  NOTE_DELETED = 3;
+}
+
+message PlayerNoteEntry {
+  int64 id = 1;
+  ActionPlayer player = 2;
+  string note = 3;
+  bool active = 4;
+  bool show_on_join = 5;
+  bool show_only_to_administrators = 6;
+  optional ActionPlayer created_by = 7;
+  optional string created_by_name = 8;
+  int64 created_at = 9;
+  int64 updated_at = 10;
+}
+
+message AltAccountInfo {
+  ActionPlayer player = 1;
+  AltAccountStatus status = 2;
+  optional string shared_ip = 3;
+  optional string approved_by_name = 4;
+  optional int64 approved_at = 5;
+}
+
+message OfflinePlayerSummary {
+  int64 id = 1;
+  string uuid = 2;
+  string username = 3;
+  int64 first_login = 4;
+  int64 last_login = 5;
+  optional string last_ip = 6;
+  optional string first_ip = 7;
+  bool online = 8;
+  bool is_staff = 9;
+  optional bool staff_mode = 10;
+  optional bool vanished = 11;
+  optional bool frozen = 12;
+  bool is_banned = 13;
+  bool is_muted = 14;
+  int32 active_warnings_count = 15;
+  int32 total_punishments_count = 16;
+  int32 notes_count = 17;
+  int64 total_playtime_seconds = 18;
+}
+
+message PlayerActivitySummary {
+  int64 total_playtime_seconds = 1;
+  int32 total_sessions = 2;
+  double average_session_duration_seconds = 3;
+  optional PlayerSessionEntry last_session = 4;
+  repeated PlayerSessionEntry recent_sessions = 5;
+  repeated ActionEntry recent_actions = 6;
+}
+
+message PlayerPunishmentSummary {
+  bool is_banned = 1;
+  bool is_muted = 2;
+  optional PunishmentEntry active_ban = 3;
+  optional PunishmentEntry active_mute = 4;
+  int32 active_warnings_count = 5;
+  int32 active_warning_points = 6;
+  int32 total_punishments_count = 7;
+  repeated PunishmentEntry punishments = 8;
+}
+
+message PlayerProfile {
+  OfflinePlayerSummary summary = 1;
+  optional PlayerActivitySummary activity = 2;
+  optional PlayerPunishmentSummary punishments = 3;
+  repeated PlayerNoteEntry notes = 4;
+  int32 total_notes = 5;
+  repeated AltAccountInfo alts = 6;
+  optional int32 inventory_snapshots_count = 7;
+  optional string current_world = 8;
+}
+
+// 0x1F (Serverbound)
+message PlayerQueryRequest {
+  optional string query = 1;
+  optional string uuid = 2;
+  optional string username = 3;
+  optional string ip_address = 4;
+  optional bool online_only = 5;
+  optional bool banned_only = 6;
+  optional bool muted_only = 7;
+  optional bool has_notes = 8;
+  optional int64 last_login_from = 9;
+  optional int64 last_login_to = 10;
+  PlayerSortBy sort_by = 11;
+  int32 page = 12;
+  int32 page_size = 13;
+}
+
+// 0x1F (Clientbound)
+message PlayerQueryResponse {
+  repeated OfflinePlayerSummary players = 1;
+  Pagination pagination = 2;
+}
+
+// 0x20 (Serverbound)
+message PlayerProfileRequest {
+  optional string player_uuid = 1;
+  optional string player_name = 2;
+  optional bool include_punishments = 3;
+  optional bool include_activity = 4;
+  optional bool include_notes = 5;
+  optional bool include_alts = 6;
+  optional bool include_inventory_count = 7;
+  optional int32 recent_limit = 8;
+}
+
+// 0x20 (Clientbound)
+message PlayerProfileResponse {
+  bool found = 1;
+  optional string error_message = 2;
+  optional PlayerProfile profile = 3;
+}
+
+// 0x21 (Serverbound)
+message PlayerNotesQueryRequest {
+  optional string player_uuid = 1;
+  optional string player_name = 2;
+  optional bool active = 3;
+  optional bool show_on_join = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+// 0x21 (Clientbound)
+message PlayerNotesQueryResponse {
+  repeated PlayerNoteEntry notes = 1;
+  Pagination pagination = 2;
+}
+
+// 0x22 (Serverbound)
+message CreatePlayerNoteRequest {
+  string target = 1;
+  string note = 2;
+  bool show_on_join = 3;
+  bool show_only_to_administrators = 4;
+}
+
+// 0x22 (Clientbound)
+message CreatePlayerNoteResponse {
+  bool success = 1;
+  optional string error_message = 2;
+  optional PlayerNoteEntry note = 3;
+}
+
+// 0x23 (Serverbound)
+message UpdatePlayerNoteRequest {
+  int64 note_id = 1;
+  optional string note = 2;
+  optional bool active = 3;
+  optional bool show_on_join = 4;
+  optional bool show_only_to_administrators = 5;
+}
+
+// 0x23 (Clientbound)
+message UpdatePlayerNoteResponse {
+  bool success = 1;
+  optional string error_message = 2;
+  optional PlayerNoteEntry note = 3;
+}
+
+// 0x24 (Serverbound)
+message DeletePlayerNoteRequest {
+  int64 note_id = 1;
+}
+
+// 0x24 (Clientbound)
+message DeletePlayerNoteResponse {
+  bool success = 1;
+  optional string error_message = 2;
+}
+
+// 0x25 (Clientbound Broadcast)
+message PlayerNoteNotification {
+  PlayerNoteNotificationType type = 1;
+  PlayerNoteEntry note = 2;
+}
