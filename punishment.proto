@@ -195,3 +195,93 @@ message PunishmentTemplate {
 message SyncPunishmentTemplates {
   repeated PunishmentTemplate templates = 1;
 }
+
+enum EscalationStatus {
+  ESCALATION_STATUS_UNKNOWN = 0;
+  ESCALATION_STATUS_PENDING = 1;
+  ESCALATION_STATUS_APPROVED = 2;
+  ESCALATION_STATUS_REJECTED = 3;
+  ESCALATION_STATUS_CANCELLED = 4;
+}
+
+message PendingEscalationEntry {
+  int64 id = 1;
+  int64 trigger_warn_id = 2;
+  optional PunishmentEntry trigger_warn = 3;
+  optional ActionPlayer target = 4;
+  optional ActionPlayer requested_by = 5;
+  string requested_by_name = 6;
+  PunishmentType sanction_type = 7;
+  string category = 8;
+  string reason = 9;
+  optional int64 duration_seconds = 10;
+  int32 warn_count = 11;
+  string server_name = 12;
+  EscalationStatus status = 13;
+  int64 created_at = 14;
+  optional ActionPlayer reviewed_by = 15;
+  optional string reviewed_by_name = 16;
+  optional int64 reviewed_at = 17;
+  optional string review_note = 18;
+  optional int64 resulting_punishment_id = 19;
+  bool ready_for_approval = 20;
+}
+
+// 0x26 (Serverbound)
+message PendingEscalationQueryRequest {
+  optional EscalationStatus status = 1;
+  optional string target_uuid = 2;
+  optional string requested_by_uuid = 3;
+  optional bool ready_only = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+// 0x26 (Clientbound)
+message PendingEscalationQueryResponse {
+  repeated PendingEscalationEntry escalations = 1;
+  PunishmentPagination pagination = 2;
+}
+
+// 0x27 (Serverbound)
+message ApproveEscalationRequest {
+  int64 escalation_id = 1;
+  optional string note = 2;
+  bool force_without_evidence = 3;
+}
+
+// 0x27 (Clientbound)
+message ApproveEscalationResponse {
+  bool success = 1;
+  optional string error_message = 2;
+  optional PendingEscalationEntry escalation = 3;
+  optional PunishmentEntry resulting_punishment = 4;
+}
+
+// 0x28 (Serverbound)
+message RejectEscalationRequest {
+  int64 escalation_id = 1;
+  optional string note = 2;
+}
+
+// 0x28 (Clientbound)
+message RejectEscalationResponse {
+  bool success = 1;
+  optional string error_message = 2;
+  optional PendingEscalationEntry escalation = 3;
+}
+
+// 0x29 (Clientbound Broadcast)
+enum EscalationNotificationType {
+  ESCALATION_NOTIFICATION_UNKNOWN = 0;
+  ESCALATION_CREATED = 1;
+  ESCALATION_READY = 2;
+  ESCALATION_APPROVED = 3;
+  ESCALATION_REJECTED = 4;
+  ESCALATION_CANCELLED = 5;
+}
+
+message EscalationNotification {
+  EscalationNotificationType type = 1;
+  PendingEscalationEntry escalation = 2;
+}
