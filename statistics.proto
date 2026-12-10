@@ -84,3 +84,125 @@ message DailyStatisticsQueryResponse {
   repeated DailyStatisticsEntry entries = 1;
   Pagination pagination = 2;
 }
+
+enum TopPlayersSortBy {
+  TOP_PLAYERS_PLAYTIME_DESC = 0;
+  TOP_PLAYERS_SESSIONS_DESC = 1;
+  TOP_PLAYERS_AVG_SESSION_DESC = 2;
+  TOP_PLAYERS_LONGEST_SESSION_DESC = 3;
+  TOP_PLAYERS_LAST_SEEN_DESC = 4;
+}
+
+message TopPlayerEntry {
+  ActionPlayer player = 1;
+  int64 total_playtime_seconds = 2;
+  int32 session_count = 3;
+  double average_session_seconds = 4;
+  int64 longest_session_seconds = 5;
+  int64 last_seen = 6;
+  bool online = 7;
+}
+
+message PeriodKpiSummary {
+  int32 peak_online = 1;
+  double average_online = 2;
+  int32 unique_players = 3;
+  int32 new_players = 4;
+  int32 total_sessions = 5;
+  int64 total_playtime_seconds = 6;
+  double average_session_duration_seconds = 7;
+  double average_sessions_per_player = 8;
+}
+
+message HeatmapCell {
+  // ISO-8601 day of week: 1 = Monday .. 7 = Sunday
+  int32 day_of_week = 1;
+  // 0 .. 23 in requested timezone
+  int32 hour = 2;
+  double average_online = 3;
+  int32 peak_online = 4;
+  int32 sample_count = 5;
+}
+
+message DurationBucket {
+  // lt_5m, 5m_15m, 15m_30m, 30m_60m, 1h_2h, gt_2h
+  string key = 1;
+  int32 count = 2;
+}
+
+message PunishmentTypeCount {
+  string punishment_type = 1;
+  int32 count = 2;
+}
+
+message DailyModerationPoint {
+  // ISO-8601 date (YYYY-MM-DD)
+  string day_date = 1;
+  int32 punishments_count = 2;
+  int32 actions_count = 3;
+}
+
+message StaffActivityEntry {
+  optional ActionPlayer staff = 1;
+  string staff_name = 2;
+  int32 punishments_issued = 3;
+  int32 pardons_issued = 4;
+  int32 actions_logged = 5;
+}
+
+// 0x2A (Serverbound)
+message TopPlayersQueryRequest {
+  optional int64 from_timestamp = 1;
+  optional int64 to_timestamp = 2;
+  optional string search_query = 3;
+  TopPlayersSortBy sort_by = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+// 0x2A (Clientbound)
+message TopPlayersQueryResponse {
+  repeated TopPlayerEntry players = 1;
+  Pagination pagination = 2;
+  int64 total_playtime_seconds = 3;
+  int32 total_sessions = 4;
+}
+
+// 0x2B (Serverbound)
+message ActivityInsightsQueryRequest {
+  // If absent or empty, queries proxy/global metrics (serverName == null)
+  optional string server_name = 1;
+  optional int64 from_timestamp = 2;
+  optional int64 to_timestamp = 3;
+  // Optional IANA timezone (e.g. "Europe/Madrid"), defaults to UTC
+  optional string timezone = 4;
+}
+
+// 0x2B (Clientbound)
+message ActivityInsightsQueryResponse {
+  repeated string available_servers = 1;
+  PeriodKpiSummary current_period = 2;
+  optional PeriodKpiSummary previous_period = 3;
+  repeated HeatmapCell heatmap = 4;
+  repeated DurationBucket session_duration_buckets = 5;
+}
+
+// 0x2C (Serverbound)
+message ModerationStatisticsQueryRequest {
+  optional int64 from_timestamp = 1;
+  optional int64 to_timestamp = 2;
+  int32 top_staff_limit = 3;
+}
+
+// 0x2C (Clientbound)
+message ModerationStatisticsQueryResponse {
+  bool include_punishments = 1;
+  bool include_actions = 2;
+  int32 total_punishments = 3;
+  int32 active_punishments = 4;
+  int32 pardoned_punishments = 5;
+  int32 total_actions = 6;
+  repeated PunishmentTypeCount by_type = 7;
+  repeated DailyModerationPoint daily_trend = 8;
+  repeated StaffActivityEntry top_staff = 9;
+}
