@@ -58,5 +58,5 @@ message SendChatMessageResponse {
 
 // 0x2F (Clientbound)
 message ChatMessageNotification {
-  ChatMessageEntry chat_message = 1;
+  repeated ChatMessageEntry messages = 1;
 }
