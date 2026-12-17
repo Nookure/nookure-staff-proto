@@ -8,6 +8,7 @@ enum ChatType {
   CHAT_PUBLIC = 1;
   CHAT_STAFF = 2;
   CHAT_FREEZE = 3;
+  CHAT_HELPOP = 4;
 }
 
 message ChatMessageEntry {
@@ -47,6 +48,8 @@ message ChatHistoryQueryResponse {
 message SendChatMessageRequest {
   ChatType chat_type = 1;
   string message = 2;
+  optional string target_uuid = 3;
+  optional string target_name = 4;
 }
 
 // 0x2E (Clientbound)
